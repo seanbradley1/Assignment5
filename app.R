@@ -1,4 +1,4 @@
-# Loading the packages and adding filters
+# Loading the packages and adding filters. Add in the scatter plot.
 library(shiny)
 library(tidyverse)
 
@@ -18,13 +18,23 @@ ui <- fluidPage(
       sliderInput("age", "Choose Age Range:", min = 21, max = 90, value = c(21, 90))
     ),
     mainPanel(
-      # This is where the plot will go
+      plotOutput("plot1")
     )
   )
 )
 
 server <- function(input, output) {
-  
+  # Scatter plot of Age vs BMI.
+  output$plot1 <- renderPlot({
+    dig %>%
+      filter(Treatment == input$treatment) %>%
+      filter(Sex == input$sex) %>%
+      filter(AGE >= input$age[1] & AGE <= input$age[2]) %>%
+      ggplot(aes(x = AGE, y = BMI)) + 
+      geom_point(alpha = 0.4) + 
+      geom_smooth(method = "lm") + 
+      labs(x = "Age (years)", y = "BMI", title = "Age vs BMI")
+  })
 }
 
 shinyApp(ui, server)
