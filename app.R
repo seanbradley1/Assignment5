@@ -1,4 +1,4 @@
-# Loading the packages and adding filters. Add in the scatter plot.
+# Loading the packages and adding filters. Add in the scatter plot. Now adding in a table.
 library(shiny)
 library(tidyverse)
 
@@ -18,22 +18,30 @@ ui <- fluidPage(
       sliderInput("age", "Choose Age Range:", min = 21, max = 90, value = c(21, 90))
     ),
     mainPanel(
-      plotOutput("plot1")
+      plotOutput("plot1"),
+      dataTableOutput("table1")
     )
   )
 )
 
 server <- function(input, output) {
-  # Scatter plot of Age vs BMI.
-  output$plot1 <- renderPlot({
+  dig_sub <- reactive({
     dig %>%
       filter(Treatment == input$treatment) %>%
       filter(Sex == input$sex) %>%
-      filter(AGE >= input$age[1] & AGE <= input$age[2]) %>%
-      ggplot(aes(x = AGE, y = BMI)) + 
+      filter(AGE >= input$age[1] & AGE <= input$age[2])
+  })
+  
+  # Scatter plot of Age vs BMI using filtered data.
+  output$plot1 <- renderPlot({
+    ggplot(data = dig_sub(), aes(x = AGE, y = BMI)) +
       geom_point(alpha = 0.4) + 
       geom_smooth(method = "lm") + 
       labs(x = "Age (years)", y = "BMI", title = "Age vs BMI")
+  })
+  # Table of filtered data.
+  output$table1 <- renderDataTable({
+    dig_sub()
   })
 }
 
