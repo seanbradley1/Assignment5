@@ -1,4 +1,4 @@
-# Loading the packages and adding filters. Add in the scatter plot. Now adding in a table. Integrating shinydashboard.
+# Loading the packages and adding filters. Add in the scatter plot. Now adding in a table. Integrating shinydashboard. Add information section.
 library(shiny)
 library(shinydashboard)
 library(tidyverse)
@@ -19,8 +19,22 @@ ui <- dashboardPage(
     sliderInput("age", "Choose Age Range:", min = 21, max = 90, value = c(21, 90))
   ),
 
-# Scatter Plot and Table - put them side by side.
+# Information along with a Scatter Plot and Table - put them side by side.
   dashboardBody(
+    fluidRow(
+      box(width = 12, title = "Information", collapsible = TRUE,
+          status = "warning", solidHeader = TRUE,
+          p("The Digitalis Investigation Group Trial was a randomized, double-blind, multicenter trial with more than 300 centers in the 
+            United States and Canada taking part. The purpose of the trial was to examine the safety and efficacy of Digoxin in 
+            treating patients with congestive heart failure in sinus rhythm. Digitalis was introduced more than 200 years ago and has 
+            since become a commonly prescribed medication for the treatment of heart failure; however, there was considerable 
+            uncertainty surrounding its safety and efficacy."),
+          p("The DIG dataset consists of baseline and outcome data from the main DIG trial. In the main trial, heart failure patients 
+            meeting the eligibility criterion and whose ejection fraction was 45% or less were randomized to receive either a placebo or 
+            digoxin. Outcomes assessed in the trial included: cardiovascular mortality, hospitalization or death from worsening heart 
+            failure, hospitalization due to other cardiovascular causes and hospitalization due to non-cardiovascular causes."),
+          p("Use the filters on the left to explore the data for the different treatment groups, sex and age ranges."))
+    ),
     fluidRow(
       box(width = 4, title = "Scatter Plot", collapsible = TRUE,
           status = "warning", solidHeader = TRUE,
