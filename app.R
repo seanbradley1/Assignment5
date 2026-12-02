@@ -1,7 +1,9 @@
 # Loading the packages and adding filters. Add in the scatter plot. Now adding in a table. Integrating shinydashboard. Add information section.
+# Now integrating the survival package.
 library(shiny)
 library(shinydashboard)
 library(tidyverse)
+library(survival)
 
 dig <- read.csv("data/DIG.csv") %>%
   mutate(Treatment = factor(TRTMT, levels = c(0, 1), labels = c("Placebo", "Digoxin")),
@@ -42,7 +44,9 @@ ui <- dashboardPage(
         tabPanel("Outcomes",
                  p("Outcome Rates by Treatment Group:")),
         tabPanel("Survival",
-                 p("Kaplan-Meier Survival Plot:")),
+                 fluidRow(box(width = 12, title = "Kaplan-Meier Survival by Treatment Group",
+                              collapsible = TRUE, status = "warning", solidHeader = TRUE,
+                              plotOutput("km_plot")))),
         tabPanel("Relationships",
                  fluidRow(box(width = 12, title = "Age vs BMI", collapsible = TRUE,
                               status = "warning", solidHeader = TRUE,
@@ -75,6 +79,22 @@ server <- function(input, output) {
   # Table of filtered data.
   output$table1 <- renderDataTable({
     dig_sub()
+  })
+  surv_data <- reactive({
+    dig %>%
+      filter(Sex == input$sex) %>%
+      filter(AGE >= input$age[1] & AGE <= input$age[2])
+  })
+  
+  # Kaplan-Meier curve for placebo vs digoxin
+  output$km_plot <- renderPlot({
+    fit <- survfit(Surv(DEATHDAY, DEATH) ~ Treatment, data = surv_data())
+    plot(fit, col = c("blue", "red"), lwd = 2,
+         xlab = "Days since randomisation",
+         ylab = "Probability of survival",
+         main = "Kaplan-Meier survival by treatment group")
+    legend("bottomleft", legend = c("Placebo", "Digoxin"),
+           col = c("blue", "red"), lwd = 2)
   })
 }
 
