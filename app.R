@@ -4,10 +4,9 @@ library(shiny)
 library(shinydashboard)
 library(tidyverse)
 library(survival)
-
-dig <- read.csv("data/DIG.csv") %>%
-  mutate(Treatment = factor(TRTMT, levels = c(0, 1), labels = c("Placebo", "Digoxin")),
-         Sex = factor(SEX, levels = c(1, 2), labels = c("Male", "Female")))
+# Loading in the data using load_dig()
+source("R/data_prep.R")
+dig <- load_dig()
 
 ui <- dashboardPage(
   dashboardHeader(title = "DIG Trial Explorer", titleWidth = 450),
@@ -64,8 +63,8 @@ ui <- dashboardPage(
 server <- function(input, output) {
   dig_sub <- reactive({
     dig %>%
-      filter(Treatment == input$treatment) %>%
-      filter(Sex == input$sex) %>%
+      filter(TRTMT == input$treatment) %>%
+      filter(SEX == input$sex) %>%
       filter(AGE >= input$age[1] & AGE <= input$age[2])
   })
   
@@ -82,13 +81,13 @@ server <- function(input, output) {
   })
   surv_data <- reactive({
     dig %>%
-      filter(Sex == input$sex) %>%
+      filter(SEX == input$sex) %>%
       filter(AGE >= input$age[1] & AGE <= input$age[2])
   })
   
   # Kaplan-Meier curve for placebo vs digoxin
   output$km_plot <- renderPlot({
-    fit <- survfit(Surv(DEATHDAY, DEATH) ~ Treatment, data = surv_data())
+    fit <- survfit(Surv(DEATHDAY, death_event) ~ TRTMT, data = surv_data())
     plot(fit, col = c("blue", "red"), lwd = 2,
          xlab = "Days since randomisation",
          ylab = "Probability of survival",
