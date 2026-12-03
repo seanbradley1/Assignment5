@@ -52,7 +52,17 @@ ui <- dashboardPage(
                     
                     
         tabPanel("Outcomes",
-                 p("Outcome Rates by Treatment Group:")),
+                 p("Outcomes use all patients in the trial, so the sidebar filters do not apply here."),
+                 fluidRow(
+                   valueBoxOutput("vb_placebo", width = 6),
+                   valueBoxOutput("vb_dixogin", width = 6)),
+                 fluidRow(
+                   box(width = 12, title = "Outcome rates by treatment group",
+                       status = "warning", solidHeader = TRUE,
+                       plotOutput("outcomes_plot")))),
+                 
+                 
+                 
         tabPanel("Survival",
                  fluidRow(box(width = 12, title = "Kaplan-Meier Survival by Treatment Group",
                               collapsible = TRUE, status = "warning", solidHeader = TRUE,
