@@ -9,7 +9,7 @@ source("R/data_prep.R")
 dig <- load_dig()
 
 ui <- dashboardPage(
-  dashboardHeader(title = "DIG Trial Explorer", titleWidth = 450),
+  dashboardHeader(title = "DIG Trial Explorer"),
 # Sidebar with the filters  
   dashboardSidebar(
     selectInput(inputId = "treatment", label = "Choose Treatment Group:",
@@ -106,7 +106,7 @@ server <- function(input, output) {
   # Table of filtered data.
   output$table1 <- renderDataTable({
     dig_sub()
-  })
+  }, options = list(scrollX = TRUE, pagelength = 10))
   
   output$download_data <- downloadHandler(
     filename = function() "dig_filtered.csv",
