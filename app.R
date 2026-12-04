@@ -40,7 +40,7 @@ ui <- dashboardPage(
                               p("Source: Assignment 4 Introduction.")))),
        #Baseline tab
          tabPanel("Baseline",
-                 p("This tab uses all patients in trial so the sidebar filters do not apply here."),
+                 p("This tab uses all patients in the trial so the sidebar filters do not apply here."),
                     #Compares the patients before treatment to check for randomisation
                  #Uses full data
           
@@ -80,6 +80,7 @@ ui <- dashboardPage(
         tabPanel("Data Explorer",
                  fluidRow(box(width = 12, title = "Filtered Data", collapsible = TRUE,
                               status = "warning", solidHeader = TRUE,
+                              downloadButton("download_data", "Download CSV"),
                               dataTableOutput("table1"))))
      )
    )
@@ -106,6 +107,13 @@ server <- function(input, output) {
   output$table1 <- renderDataTable({
     dig_sub()
   })
+  
+  output$download_data <- downloadHandler(
+    filename = function() "dig_filtered.csv",
+    content = function(file) write.csv(dig_sub(), file, row.names = FALSE)
+  )
+  
+  
   surv_data <- reactive({
     dig %>%
       filter(SEX == input$sex) %>%
@@ -153,7 +161,7 @@ server <- function(input, output) {
   outcome_rates <- dig %>%
     group_by(TRTMT) %>%
     summarise(`Death` = 100 * mean(death_event),
-              `Hospitalised for worsening HF` = 100 * mean(DWHF)) %>%
+              `Death or hopsitalisation for worsening HF` = 100 * mean(DWHF)) %>%
     pivot_longer(-TRTMT, names_to = "Outcome", values_to = "Percent")
   
   output$vb_placebo <- renderValueBox({
@@ -161,7 +169,7 @@ server <- function(input, output) {
                                      Outcome == "Death") %>% pull(Percent)
     valueBox(paste0(round(rate, 1), "%"), "Died: Placebo",
              icon = icon("heart"), color = "blue")
-    #Value boxes: date rate in each group
+    #Value boxes: death rate in each group
     # Icons were found on shinydashboard's guide
     #Specific icons were found on website below
     #https://fontawesome.com/search?ic=free
