@@ -39,9 +39,30 @@ ui <- dashboardPage(
                               p("Use the filters on the left to explore the data for the different treatment groups, sex and age ranges."),
                               p("Source: Assignment 4 Introduction.")))),
         tabPanel("Baseline",
-                  p("Baseline Characteristics by Treatment Group:")),
+                 p("This tab uses all patients in trial so the sidebar filters do not apply here."),
+                    fluidRow(
+                      box(width = 12, title = "Baseline Characteristics by Treatment Group",
+                          status = "warning", solidHeader = TRUE,
+                          tableOutput("baseline_table")),
+                      box(width = 12, title = "Distribution by treatment group",
+                          status = "warning", solidHeader = TRUE,
+                          selectInput("hist_var", "Choose variable:",
+                                      choices = c("Age" = "AGE", "Ejection fraction (%)" = "EJF_PER", "BMI" = "BMI")),
+                          plotOutput("baseline_hist")))),
+                    
+                    
         tabPanel("Outcomes",
-                 p("Outcome Rates by Treatment Group:")),
+                 p("Outcomes use all patients in the trial, so the sidebar filters do not apply here."),
+                 fluidRow(
+                   valueBoxOutput("vb_placebo", width = 6),
+                   valueBoxOutput("vb_dixogin", width = 6)),
+                 fluidRow(
+                   box(width = 12, title = "Outcome rates by treatment group",
+                       status = "warning", solidHeader = TRUE,
+                       plotOutput("outcomes_plot")))),
+                 
+                 
+                 
         tabPanel("Survival",
                  fluidRow(box(width = 12, title = "Kaplan-Meier Survival by Treatment Group",
                               collapsible = TRUE, status = "warning", solidHeader = TRUE,
@@ -94,6 +115,29 @@ server <- function(input, output) {
          main = "Kaplan-Meier survival by treatment group")
     legend("bottomleft", legend = c("Placebo", "Digoxin"),
            col = c("blue", "red"), lwd = 2)
+  })
+  
+  #Baseline table
+  output$baseline_table <- renderTable({
+    dig %>%
+      group_by(TRTMT) %>%
+      summarise(N = n(),
+                'Mean age' = round(mean(AGE, na.rm = TRUE), 1),
+                                   `% female` = round(100 * mean(SEX == "Female", na.rm = TRUE), 1),
+                                   `Mean EF (%)` = round(mean(EJF_PER, na.rm = TRUE), 1),
+                                   `Mean BMI` = round(mean(BMI, na.rm = TRUE), 1),
+                                   `% NYHA III/IV` = round(100 * mean(FUNCTCLS %in% c("NYHA III", "NYHA IV")), 1),
+                                   `% diabetic` = round(100 * mean(DIABETES == "Yes", na.rm = TRUE), 1)) %>%
+                                     rename(Treatment = TRTMT)
+    }, digits = 1)
+                                  
+
+
+  output$baseline_hist <- renderPlot({
+    ggplot(dig, aes(x = .data[[input$hist_var]], fill = TRTMT)) +
+      geom_histogram(alpha = 0.5, position = "identity", bins = 30) +
+      scale_fill_manual(values = c(Placebo = "blue", Digoxin = "red")) +
+      labs(x = input$hist_var, y = "Count", fill = "Treatment")
   })
 }
 
