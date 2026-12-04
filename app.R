@@ -38,9 +38,13 @@ ui <- dashboardPage(
                               failure, hospitalization due to other cardiovascular causes and hospitalization due to non-cardiovascular causes."),
                               p("Use the filters on the left to explore the data for the different treatment groups, sex and age ranges."),
                               p("Source: Assignment 4 Introduction.")))),
-        tabPanel("Baseline",
+       #Baseline tab
+         tabPanel("Baseline",
                  p("This tab uses all patients in trial so the sidebar filters do not apply here."),
-                    fluidRow(
+                    #Compares the patients before treatment to check for randomisation
+                 #Uses full data
+          
+                 fluidRow(
                       box(width = 12, title = "Baseline Characteristics by Treatment Group",
                           status = "warning", solidHeader = TRUE,
                           tableOutput("baseline_table")),
@@ -50,12 +54,14 @@ ui <- dashboardPage(
                                       choices = c("Age" = "AGE", "Ejection fraction (%)" = "EJF_PER", "BMI" = "BMI")),
                           plotOutput("baseline_hist")))),
                     
-                    
+                #Outcomes tab    
         tabPanel("Outcomes",
                  p("Outcomes use all patients in the trial, so the sidebar filters do not apply here."),
+                 #Shows what happens after treatment
+                 #bar chart of outcomes per group
                  fluidRow(
                    valueBoxOutput("vb_placebo", width = 6),
-                   valueBoxOutput("vb_dixogin", width = 6)),
+                   valueBoxOutput("vb_digoxin", width = 6)),
                  fluidRow(
                    box(width = 12, title = "Outcome rates by treatment group",
                        status = "warning", solidHeader = TRUE,
@@ -132,12 +138,49 @@ server <- function(input, output) {
     }, digits = 1)
                                   
 
-
+#Baseline histogram per chosen variable (Age, EF or BMI) and per treatment
   output$baseline_hist <- renderPlot({
     ggplot(dig, aes(x = .data[[input$hist_var]], fill = TRTMT)) +
       geom_histogram(alpha = 0.5, position = "identity", bins = 30) +
       scale_fill_manual(values = c(Placebo = "blue", Digoxin = "red")) +
       labs(x = input$hist_var, y = "Count", fill = "Treatment")
+    #Alpha 0.5 makes bars see through so we can see overlap as purple
+    #Position = identity draws the graphs on top of each other
+    #Learnt this method from https://ggplot2.tidyverse.org/reference/geom_histogram.html
+  })
+#Outcome rates
+  #mean = proportion
+  outcome_rates <- dig %>%
+    group_by(TRTMT) %>%
+    summarise(`Death` = 100 * mean(death_event),
+              `Hospitalised for worsening HF` = 100 * mean(DWHF)) %>%
+    pivot_longer(-TRTMT, names_to = "Outcome", values_to = "Percent")
+  
+  output$vb_placebo <- renderValueBox({
+    rate <- outcome_rates %>% filter(TRTMT == "Placebo",
+                                     Outcome == "Death") %>% pull(Percent)
+    valueBox(paste0(round(rate, 1), "%"), "Died: Placebo",
+             icon = icon("heart"), color = "blue")
+    #Value boxes: date rate in each group
+    # Icons were found on shinydashboard's guide
+    #Specific icons were found on website below
+    #https://fontawesome.com/search?ic=free
+  })
+  output$vb_digoxin <- renderValueBox({
+    rate <- outcome_rates %>% filter(TRTMT == "Digoxin",
+                                     Outcome == "Death") %>% pull(Percent)
+    valueBox(paste0(round(rate, 1), "%"), "Died: Digoxin", 
+             icon = icon("pills"), color = "red")
+  })
+  #Side by side bars comparing the groups
+  output$outcomes_plot <- renderPlot({
+    ggplot(outcome_rates, aes(x = Outcome, y = Percent, fill = TRTMT)) +
+      geom_col(position = "dodge") +
+      geom_text(aes(label = paste0(round(Percent, 1), "%")),
+                    position = position_dodge(width = 0.9),
+                vjust = -0.4) +
+      scale_fill_manual(values = c(Placebo = "blue", Digoxin = "red")) +
+      labs(x = NULL, y = "% of patients", fill = "Treatment")
   })
 }
 
